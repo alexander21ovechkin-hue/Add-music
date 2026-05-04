@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Music App - Random Edition</title>
+    <style>
+        body { background: #0f0f12; color: #fff; font-family: sans-serif; margin: 0; padding: 15px; padding-bottom: 160px; }
+        h2 { color: #00ff88; text-align: center; }
+        
+        .search-box { width: 100%; padding: 12px; border-radius: 10px; border: none; background: #1a1a20; color: #fff; margin-bottom: 20px; box-sizing: border-box; }
+        
+        /* Стили для кнопок в центре */
+        .controls-center { display: flex; flex-direction: column; align-items: center; gap: 15px; margin-bottom: 25px; }
+        
+        .random-btn { 
+            background: linear-gradient(45deg, #00ff88, #00bd65); 
+            border: none; padding: 15px 30px; border-radius: 30px; 
+            color: #000; font-weight: bold; font-size: 18px; cursor: pointer; box-shadow: 0 4px 15px rgba(0,255,136,0.3);
+        }
+        
+        .play-pause-btn {
+            background: #fff; border: none; width: 60px; height: 60px; border-radius: 50%;
+            font-size: 24px; cursor: pointer; display: flex; align-items: center; justify-content: center;
+        }
+
+        .song-item { background: #1a1a20; padding: 15px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; border-left: 4px solid transparent; }
+        .song-item.active { border-left: 4px solid #00ff88; background: #252530; }
+        
+        .list-play-btn { background: #444; border: none; border-radius: 50%; width: 35px; height: 35px; color: #fff; }
+
+        .player-bar { position: fixed; bottom: 0; left: 0; width: 100%; background: #1e1e26; padding: 15px; border-top: 2px solid #00ff88; text-align: center; box-sizing: border-box; z-index: 100; }
+        audio { width: 100%; filter: invert(1); margin-top: 10px; }
+        
+        .upload-section { border: 2px dashed #444; padding: 15px; border-radius: 10px; text-align: center; margin-top: 20px; }
+    </style>
+</head>
+<body>
+
+    <h2>Music App</h2>
+
+    <div class="controls-center">
+        <button class="random-btn" id="randomBtn">🎲 Рандомная песня</button>
+        <button class="play-pause-btn" id="mainPlayPause">⏯</button>
+    </div>
+
+    <input type="text" class="search-box" placeholder="Поиск песен..." id="searchInput">
+    
+    <div id="library"></div>
+
+    <div class="upload-section">
+        <p>Загрузи музыку для рандома</p>
+        <input type="file" id="fileInput" accept="audio/*" multiple>
+    </div>
+
+    <div class="player-bar">
+        <div id="nowPlaying">Добавь треки и нажми рандом</div>
+        <audio id="audioPlayer" controls></audio>
+    </div>
+
+    <script>
+        const library = document.getElementById('library');
+        const fileInput = document.getElementById('fileInput');
+        const audioPlayer = document.getElementById('audioPlayer');
+        const nowPlaying = document.getElementById('nowPlaying');
+        const searchInput = document.getElementById('searchInput');
+        const randomBtn = document.getElementById('randomBtn');
+        const mainPlayPause = document.getElementById('mainPlayPause');
+
+        let songs = [];
+        let currentIdx = -1;
+
+        // Загрузка
+        fileInput.addEventListener('change', (e) => {
+            const files = Array.from(e.target.files);
+            files.forEach(file => {
+                const url = URL.createObjectURL(file);
+                songs.push({ name: file.name, url: url });
+            });
+            renderSongs(songs);
+        });
+
+        // Отрисовка
+        function renderSongs(list) {
+            library.innerHTML = '';
+            list.forEach((song, index) => {
+                const item = document.createElement('div');
+                item.className = 'song-item' + (index === currentIdx ? ' active' : '');
+                item.innerHTML = `<span>${song.name}</span><button class="list-play-btn">▶</button>`;
+                item.querySelector('button').onclick = () => playSong(index);
+                library.appendChild(item);
+            });
+        }
+
+        function playSong(index) {
+            if (songs.length === 0) return;
+            currentIdx = index;
+            const song = songs[currentIdx];
+            audioPlayer.src = song.url;
+            audioPlayer.play();
+            nowPlaying.innerText = "Играет: " + song.name;
+            renderSongs(songs);
+        }
+
+        // КНОПКА РАНДОМА
+        randomBtn.onclick = () => {
+            if (songs.length === 0) {
+                alert("Сначала загрузи хотя бы пару песен!");
+                return;
+            }
+            const randomIdx = Math.floor(Math.random() * songs.length);
+            playSong(randomIdx);
+        };
+
+        // КНОПКА ПАУЗЫ В ЦЕНТРЕ
+        mainPlayPause.onclick = () => {
+            if (audioPlayer.paused) {
+                audioPlayer.play();
+            } else {
+                audioPlayer.pause();
+            }
+        };
+
+        // Поиск
+        searchInput.addEventListener('input', (e) => {
+            const query = e.target.value.toLowerCase();
+            const filtered = songs.filter(s => s.name.toLowerCase().includes(query));
+            renderSongs(filtered);
+        });
+    </script>
+</body>
+</html>
